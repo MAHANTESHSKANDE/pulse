@@ -1,0 +1,9 @@
+.env*
+*.pem
+*.zip
+*.key
+__pycache__/
+node_modules/
+.next/
+.vercel/
+celerybeat*

@@ -1,0 +1,80 @@
+databases:
+  - name: pulse-db
+    plan: basic-256mb
+    ipAllowList: []
+services:
+  - type: keyvalue
+    name: pulse-cache
+    plan: starter
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+  - type: web
+    name: pulse-api
+    runtime: docker
+    plan: standard
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    dockerCommand: uvicorn main:app --host 0.0.0.0 --port 10000
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pulse-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: pulse-cache
+          type: keyvalue
+          property: connectionString
+      - key: WEB_ORIGIN
+        sync: false
+      - key: ADMIN
+        sync: false
+      - key: NURSE
+        sync: false
+      - key: DOCTOR
+        sync: false
+      - key: SENIOR
+        sync: false
+  - type: worker
+    name: pulse-worker
+    runtime: docker
+    plan: standard
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    dockerCommand: celery -A main:jobs worker -B -c 1 -l WARNING
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pulse-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: pulse-cache
+          type: keyvalue
+          property: connectionString
+      - key: WEB_ORIGIN
+        fromService:
+          name: pulse-api
+          type: web
+          envVarKey: WEB_ORIGIN
+      - key: ADMIN
+        fromService:
+          name: pulse-api
+          type: web
+          envVarKey: ADMIN
+      - key: NURSE
+        fromService:
+          name: pulse-api
+          type: web
+          envVarKey: NURSE
+      - key: DOCTOR
+        fromService:
+          name: pulse-api
+          type: web
+          envVarKey: DOCTOR
+      - key: SENIOR
+        fromService:
+          name: pulse-api
+          type: web
+          envVarKey: SENIOR
