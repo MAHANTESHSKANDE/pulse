@@ -16,9 +16,8 @@ os.environ["WEB_ORIGIN"] = url
 if os.getenv("DATABASE_URL") or os.getenv("REDIS_URL"):
     raise ValueError("This temporary service does not use external databases")
 keys = [os.environ[r] for r in ("ADMIN","DOCTOR","NURSE","SENIOR")]
-if min(map(len, keys)) < 16 or len(set(keys)) != 4:
-    raise ValueError("Use four distinct passwords of at least 16 characters")
-
+if min(map(len, keys)) < 16:
+    raise ValueError("Passwords must be at least 16 characters")
 import main
 
 lock = RLock()
